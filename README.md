@@ -1,205 +1,99 @@
-# copypaste
+# Joint
 
-اشتراک کلیپ‌بورد (متن) بین کامپیوترهای یک شبکه محلی، بدون دادن آی‌پی دستی.
-برنامه را باز می‌کنی، اسمت را می‌گویی، بقیه خودکار در شبکه پیدا می‌شوند.
+**English** · [فارسی](README.fa.md)
 
-- ویندوز و لینوکس (مک پشتیبانی نمی‌شود)
-- تک‌فایل، بدون نصب چیزی
-- پنجره + آیکون tray (در ویندوز و لینوکس)
-- discovery با UDP broadcast روی پورت `45678`، انتقال با HTTP روی پورت `45679`
-- برای سرور بدون پنجره: `copypaste serve`
+Joint shares clipboard text, files, and a live region of your screen between Windows and Linux computers on the same local network. Devices discover one another automatically. The application executable and CLI are named `copypaste`.
 
-## استفاده (برنامه دسکتاپ)
+## Get started
 
-```sh
-./copypaste
-```
+1. Download the x86-64 executable for your platform from [GitHub Releases](https://github.com/ArvinRokni/joints/releases/latest).
+2. On Windows, open `copypaste-windows-x86_64.exe`. If Windows Firewall prompts you, allow access on your trusted private network. On Linux, run these commands from the download directory:
 
-بار اول اسمت را می‌پرسد و ذخیره می‌کند (دفعه بعد مستقیم باز می‌شود). بعد پنجره‌ای
-می‌آید که افراد آنلاین شبکه را نشان می‌دهد:
+   ```sh
+   chmod +x copypaste-linux-x86_64
+   ./copypaste-linux-x86_64
+   ```
 
-- **Send clipboard** — از گیرنده می‌خواهد دریافت کلیپ‌بوردت را تأیید کند
-- **Send file** — نام و اندازهٔ فایل انتخاب‌شده را به گیرنده نشان می‌دهد. بعد از
-  **Accept file**، فایل منتقل می‌شود و در `Downloads/copypaste` ذخیره می‌شود. برای
-  فایل‌های هم‌نام شماره اضافه می‌شود.
-- **Request clipboard** — از صاحب کلیپ‌بورد اجازه می‌خواهد. پس از **Share clipboard**،
-  متن روی کلیپ‌بوردت قرار می‌گیرد و می‌توانی آن را پیست کنی.
-- **Paste last received** — آخرین چیزی که برایت فرستاده‌اند را می‌گذارد
+3. Open Joint on both computers, connect them to the same LAN, and enter a display name on each. After a few seconds, the other computer should appear under **People on this LAN**.
 
-**نمایش زندهٔ بخشی از صفحه:** در کارت هر نفر منوی **Screen** را باز کن.
+On Linux, clipboard access requires `wl-clipboard` on Wayland or `xclip` or `xsel` on X11. The desktop file picker uses `zenity` or `kdialog`. The tray uses StatusNotifierItem, which GNOME typically exposes through an AppIndicator extension. When the tray is available, closing the window hides Joint and **Quit** exits it. Without a tray, closing the window exits the app.
 
-- **Share screen area** — روی پیش‌نمایش بکش تا محدوده را مشخص کنی، سپس **Start sharing**
-  را بزن. تصویر بعد از **View screen** گیرنده شروع می‌شود.
-- **Request screen area** — طرف مقابل می‌تواند **Choose area** را بزند، محدوده را
-  انتخاب کند و با **Start sharing** تصویر را برایت باز کند.
+## Share with another device
 
-محدوده در مختصات صفحه ثابت می‌ماند. هر چیزی که در آن دیده شود، از جمله پنجره‌ای که
-روی آن قرار بگیرد، به‌صورت زنده فرستاده می‌شود. اگر پنجرهٔ copypaste روی محدوده است،
-می‌توانی آن را کوچک کنی تا تصویر زیرش دیده شود. هنگام ارسال تصویر، اگر پنجره را
-کوچک کنی، نشانگر **Sharing your screen** با دکمهٔ **Stop** روی صفحه ظاهر می‌شود.
-با کشیدن متن نشانگر می‌توانی آن را جابه‌جا کنی. از **Stop**، **Stop viewing** یا
-گزینهٔ **Stop screen sharing** در tray برای پایان دادن استفاده کن. بستن پنجره یا
-خاموش کردن اشتراک برنامه هم جلسه را پایان می‌دهد. هر دو طرف باید نسخهٔ به‌روز داشته
-باشند. ضبط تصویر در ویندوز و لینوکس با X11 کار می‌کند. در Wayland می‌توان تصویر
-طرف مقابل را دید. تصویر در برنامه ذخیره نمی‌شود و مانند انتقال‌های دیگر با HTTP
-بدون رمزنگاری روی شبکهٔ محلی می‌رود. این قابلیت را در شبکهٔ مورداعتماد استفاده کن.
+| Action | How it works |
+| --- | --- |
+| **Send clipboard** | The recipient chooses **Copy to clipboard** to replace their clipboard with your text. |
+| **Request clipboard** | The other person chooses **Share clipboard** to copy their current text to your clipboard. |
+| **Send file** | The recipient sees the filename and size. After **Accept file**, Joint saves it to `Downloads/copypaste` in their home directory and adds a number if the filename already exists. |
+| **Paste last received** | Put the last received text back on your clipboard. |
+| **Screen** | Choose **Share screen area** to share a live region or **Request screen area** to ask the other person to share one. |
 
-**کلید ترکیبی Quick paste:** میان‌بر پیش‌فرض `Ctrl+Alt+V` است. آن را بزن تا یک منوی کوچک کنار نشانگر
-ماوس با گزینه‌های «Myself» و افراد آنلاین باز شود. با ↑ و ↓ گزینه را انتخاب کن و
-`Enter` بزن. «Myself» کلیپ‌بورد خودت را پیست می‌کند. انتخاب شخص دیگر درخواست
-اجازه می‌فرستد. پس از تأیید، اگر پنجرهٔ قبلی هنوز فعال باشد، متن همان‌جا پیست
-می‌شود. اگر پنجره عوض شده باشد، متن روی کلیپ‌بورد آماده است و می‌توانی خودت
-`Ctrl+V` بزنی. با `Esc` یا کلیک بیرون منو بسته می‌شود. دکمه **Quick paste**
-پایین پنجره هم همین منو را برای انتخاب متن کلیپ‌بورد باز می‌کند.
-در **Settings → Quick paste shortcut** ترکیب دلخواهت را وارد کن و **Save shortcut** را بزن.
-تغییر همان لحظه اعمال می‌شود و بعد از اجرای دوباره هم باقی می‌ماند. **Restore default**
-میان‌بر پیش‌فرض را برمی‌گرداند. اگر ترکیب جدید در اختیار برنامهٔ دیگری باشد، پیام خطا نشان داده می‌شود.
+Clipboard transfers support text up to 1 MiB. File transfers support files up to 32 MiB through **Send file** or the CLI. Unanswered desktop clipboard offers and clipboard or file requests expire after 60 seconds.
 
-**اجرای خودکار:** در **Settings → Run at startup** اجرای برنامه هنگام ورود به حساب کاربری
-را در ویندوز و لینوکس روشن یا خاموش کن. برنامه در tray شروع می‌شود. اگر tray در دسترس
-نباشد، پنجره باز می‌شود. اگر فایل اجرایی را جابه‌جا کردی، گزینه را یک بار خاموش و دوباره روشن کن.
+### Share part of your screen
 
-**خاموش/روشن کردن:** دکمه **Online** بالای پنجره (یا گزینه **Turn off / Turn on** در
-منوی tray) اشتراک را موقتاً خاموش می‌کند: برنامه از شبکه پنهان می‌شود و نه می‌تواند
-بفرستد نه بگیرد (درخواست‌های بقیه رد می‌شوند). دوباره با همان دکمه روشن می‌شود و بعد
-از چند ثانیه دوباره برای بقیه دیده می‌شوی. این حالت بین اجراها ذخیره نمی‌شود.
+Choose **Share screen area**, drag over the preview to select a region, and click **Start sharing**. The recipient clicks **View screen**. If you request a region instead, the other person clicks **Choose area**, selects it, and starts sharing.
 
-اگر کسی از دکمه **Send clipboard** یا منوی tray برایت درخواست بفرستد، پنجرهٔ تأیید
-باز می‌شود. **Copy to clipboard** متن را روی کلیپ‌بوردت می‌گذارد. با **Decline** یا پس از
-۶۰ ثانیه بدون پاسخ، کلیپ‌بوردت دست‌نخورده می‌ماند و فرستنده نتیجه را می‌بیند.
-برای این نوع ارسال، برنامهٔ دسکتاپ هر دو طرف باید به‌روز باشد.
+The selection stays at fixed screen coordinates, so windows that move over that region appear in the stream. Minimize Joint to reveal the content behind it. The sharer can stop from the **Sharing your screen** indicator or the tray, and the viewer can click **Stop viewing**. Closing the main window or turning sharing off also ends the session. Joint does not save the stream.
 
-برای دسترسی به کلیپ‌بورد دیگران و ارسال فایل، هر درخواست جداگانه تأیید می‌شود و
-طرف مقابل می‌تواند **Decline** را بزند. درخواست بی‌پاسخ بعد از ۶۰ ثانیه منقضی
-می‌شود. برای این دو عملیات، هر دو کامپیوتر باید نسخهٔ به‌روز داشته باشند.
+Screen capture is available on Windows and Linux X11. Wayland users can view a shared screen. Use current desktop builds on both computers.
 
-بستن پنجره برنامه را نمی‌بندد؛ فقط مخفی می‌شود و در tray می‌ماند. اگر دوباره
-برنامه را اجرا کنی، همان پنجره باز و جلو آورده می‌شود (نسخه دوم باز نمی‌شود).
-از منوی tray:
+### Quick paste and settings
 
-- Open copypaste (کلیک چپ روی آیکون هم پنجره را می‌آورد)
-- Turn off / Turn on (خاموش/روشن کردن اشتراک)
-- Send clipboard to ▸ اسم‌ها
-- Request clipboard from ▸ اسم‌ها
-- Paste last received
-- Quit (خروج کامل)
+- Press `Ctrl+Alt+V` to open **Quick paste** near the pointer. Use the arrow keys and `Enter` to choose **Myself** or request a peer’s clipboard. Press `Esc` to dismiss the menu. If the original window is still active when a peer approves, Joint pastes there automatically. Otherwise, press `Ctrl+V` when you’re ready.
+- The global shortcut and automatic paste work on Windows and X11. On Wayland, use the **Quick paste** button and paste manually if needed.
+- Click your name to open **Settings**, where you can change your display name, customize the shortcut, and enable **Run at startup**. When startup is enabled, Joint opens in the tray if available.
+- Use **Online** in the window or **Turn off** in the tray to pause discovery and transfers. Turn sharing back on the same way.
 
-**عوض کردن اسم و کلید:** روی چیپ اسمت (بالای پنجره، کنار `Team key`) بزن تا
-Settings باز شود؛ در بخش **Your name** اسم جدید را بنویس و **Save name** را بزن.
-اسم تازه بلافاصله برای بقیه هم نشان داده می‌شود. با `./copypaste --name newname`
-هم می‌شود (اسم جدید ذخیره می‌شود).
+## Network and privacy
 
-در ویندوز، اجرای معمولی پنجره کنسول باز نمی‌کند؛ ولی دستورهای خط فرمان
-(`copypaste peers` و ...) از داخل cmd/PowerShell خروجی‌شان را همان‌جا نشان می‌دهند.
+Use Joint on a trusted LAN. Discovery broadcasts the device name and ID over IPv4 on UDP port `45678`. Transfers use unencrypted HTTP on TCP port `45679`, including clipboard text, files, and screen frames.
 
-در لینوکس اگر از ترمینال اجرا کنی، برنامه خودش را از ترمینال جدا می‌کند و
-prompt فوراً برمی‌گردد؛ پنجره باز می‌ماند و بستن ترمینال برنامه را نمی‌بندد.
-برای خروج کامل از tray → Quit یا دکمه Quit پنجره استفاده کن. اگر خطا داشت، متنش
-در همان ترمینال (یا `~/.config/copypaste/error.log`) چاپ می‌شود. برای دیباگ یا
-وقتی می‌خواهی به ترمینال چسبیده بماند: `COPYPASTE_FOREGROUND=1 ./copypaste`.
+To restrict incoming requests, set the same **Team key** on every device. Use **Remove key** to clear it. The key does not encrypt transfers or hide devices from discovery. For a terminal or script, set `COPYPASTE_KEY` before launch. The environment value takes precedence over the saved key at startup.
 
-## خط فرمان (اختیاری)
+If peers do not appear, check that sharing is on for both devices, that both are on the same network, and that the firewall or guest Wi-Fi does not block local connections. On Linux, set `COPYPASTE_FOREGROUND=1` when launching from the terminal to keep the desktop app attached for troubleshooting. Joint stores its settings and logs under `~/.config/copypaste/` on Linux (`$XDG_CONFIG_HOME/copypaste/` if set) and `%APPDATA%\copypaste\` on Windows.
+
+## Command line
+
+Start the desktop app or run the headless daemon first. The examples below use the executable name from a local build. Substitute the downloaded filename when running a release binary.
 
 ```sh
-./copypaste serve --name ali   # daemon بدون پنجره (برای سرور)
-./copypaste peers              # لیست افراد آنلاین
-./copypaste copy sara          # کلیپ‌بورد خودت را برای sara می‌فرستد
-./copypaste paste              # آخرین دریافتی را در کلیپ‌بورد می‌گذارد
-./copypaste paste sara         # پس از تأیید sara کلیپ‌بوردش را می‌گیرد
-./copypaste sendfile sara report.pdf  # پس از تأیید sara فایل را می‌فرستد
-./copypaste requests           # درخواست‌های منتظر تأیید را نشان می‌دهد
-./copypaste allow 1            # درخواست شمارهٔ ۱ را تأیید می‌کند
-./copypaste deny 1             # درخواست شمارهٔ ۱ را رد می‌کند
+./copypaste serve --name ali
+./copypaste peers
+./copypaste copy sara
+./copypaste paste
+./copypaste paste sara
+./copypaste sendfile sara report.pdf
+./copypaste requests
+./copypaste allow 1
+./copypaste deny 1
 ```
 
-دستورهای `peers`/`copy`/`paste`/`sendfile` با برنامه دسکتاپ یا `serve` در حال اجرا کار می‌کنند
-(از طریق اتصال محلی به daemon وصل می‌شوند). روی کامپیوتر بدون پنجره، شمارهٔ
-درخواست را با `requests` پیدا کن و با `allow` یا `deny` پاسخ بده.
-برای متنی که با دستور `copy` ارسال شده، گیرنده می‌تواند از **Paste last received**
-یا دستور `paste` استفاده کند.
+Run `serve` in its own terminal. Only one desktop instance or daemon can listen on the fixed ports at a time. Use a peer name from `peers` or the displayed ID if names are duplicated. On Windows, use `.\copypaste.exe` in PowerShell.
 
-## کلید مشترک (اختیاری ولی توصیه‌شده)
+The CLI command `copy sara` sends text to Sara’s inbox. She can retrieve it with **Paste last received** or `copypaste paste`. The commands `paste sara` and `sendfile sara report.pdf` ask Sara to approve. On a headless receiver, use `requests` to find the pending request ID and answer with `allow` or `deny`. Reading and writing the system clipboard still requires access to a desktop clipboard session.
 
-کلید مشترک مشخص می‌کند چه کسانی می‌توانند درخواست بفرستند. خواندن کلیپ‌بورد
-و دریافت فایل همچنان به تأیید طرف مقابل نیاز دارد.
+## Build and contribute
 
-در پنجره، روی دکمه `Team key: not set` (بالای سمت راست) بزن، مقدار دلخواه را بنویس و
-`Save key` را بزن. کلید ذخیره می‌شود (لینوکس: `~/.config/copypaste/key`، ویندوز:
-`%APPDATA%\copypaste\key`) و از همان لحظه اعمال می‌شود. همه اعضای تیم باید همین مقدار
-یکسان را ست کنند. برای حذف کلید، `Remove key` را بزن و در پنجرهٔ بازشده حذف را تأیید کن.
-
-اگر می‌خواهی محیطی (محیط terminal یا اسکریپت) تعیینش کنی:
+Use stable Rust and Cargo. On Debian or Ubuntu, install `build-essential` and `pkg-config`. On Windows, use the Rust MSVC toolchain and the Visual Studio C++ Build Tools.
 
 ```sh
-export COPYPASTE_KEY=YOUR_TEAM_SECRET      # لینوکس
-set COPYPASTE_KEY=YOUR_TEAM_SECRET         # ویندوز (cmd)
+git clone https://github.com/ArvinRokni/joints.git
+cd joints
+cargo test --locked
+cargo build --locked --release
 ```
 
-متغیر محیطی اولویت دارد و روی اجرای بعدی جای کلید ذخیره‌شده را می‌گیرد.
-اگر کلیدها یکی نباشد درخواست‌ها رد می‌شوند.
+The executable is `target/release/copypaste` on Linux and `target/release/copypaste.exe` on Windows. On x86-64 Linux, `./build.sh` also copies the build to `dist/linux-x86_64/`. To cross-compile for Windows, install the `x86_64-pc-windows-gnu` Rust target and MinGW-w64, then set `MINGW_CC` to the path of `x86_64-w64-mingw32-gcc-posix` when you run the script. It places the Windows build in `dist/windows-x86_64/`.
 
-## بیلد
+Bug reports and pull requests are welcome. For bugs, include the app version, operating system, desktop session (X11 or Wayland on Linux), and steps to reproduce. [Open an issue](https://github.com/ArvinRokni/joints/issues).
 
-خروجی‌ها با ساختار «سیستم‌عامل-معماری» در پوشه `dist/` قرار می‌گیرند:
+## Updates and releases
 
-```
-dist/
-  linux-x86_64/copypaste
-  windows-x86_64/copypaste.exe
-```
+The x86-64 desktop builds check GitHub for a stable update after startup and then every 15 minutes. Joint verifies the signed manifest and downloaded binary, waits for active transfers and screen sharing to finish, and restarts to install the update. If the new executable fails its startup check, Joint restores the previous one. Automatic installation needs write access to the executable’s directory. Replace builds older than `0.1.1` manually.
 
-- لینوکس: `cargo build --release` → `target/release/copypaste`
-- ویندوز (روی خود ویندوز با rustup/MSVC): `cargo build --release` → `target\release\copypaste.exe`
-- هر دو با هم (از لینوکس با mingw-w64): `MINGW_CC=/path/to/x86_64-w64-mingw32-gcc-posix ./build.sh`
-- workflow داخل `.github/workflows/build.yml` هم هر دو را می‌سازد و فایل اجرایی هر پلتفرم را به‌عنوان artifact می‌دهد.
+To publish a release, update the package version in `Cargo.toml` and `Cargo.lock`, then push the matching `v<version>` tag. The [release workflow](.github/workflows/build.yml) tests and builds both platforms, then publishes the binaries, `update.json`, and `update.json.sig`. The repository’s `UPDATE_SIGNING_KEY` Actions secret must contain the Ed25519 private key in PEM format that matches the embedded [public key](src/update-public-key.hex).
 
-## به‌روزرسانی خودکار
+## License
 
-نسخهٔ دسکتاپ x86-64 در ویندوز و لینوکس هنگام اجرا و سپس هر ۱۵ دقیقه
-[آخرین نسخهٔ پایدار Joint](https://github.com/ArvinRokni/Joint/releases/latest) را بررسی می‌کند.
-نسخهٔ جدید بعد از بررسی امضا و صحت فایل، در پوشهٔ فایل اجرایی آماده می‌شود.
-برنامه بعد از پایان انتقال فایل و اشتراک صفحه خودش را دوباره اجرا می‌کند. اگر نسخهٔ
-تازه بالا نیاید، نسخهٔ قبلی برمی‌گردد. تنظیمات و مسیر فایل اجرایی همان‌جا می‌مانند.
-برای نصب خودکار، کنار فایل اجرایی باید دسترسی نوشتن داشته باشی. نسخه‌های قبل از
-`0.1.1` را یک بار دستی با فایل Release جایگزین کن. در لینوکس برای اجرای فایل
-دانلودشده، یک بار دستور `chmod +x copypaste-linux-x86_64` را بزن.
-
-### انتشار نسخه‌شده در GitHub
-
-کلید خصوصی Ed25519 متناظر با `src/update-public-key.hex` را یک بار در
-[Actions secrets مخزن](https://github.com/ArvinRokni/Joint/settings/secrets/actions)
-با نام `UPDATE_SIGNING_KEY` ثبت کن. مقدار secret کل فایل PEM کلید خصوصی است.
-از کلید خصوصی یک نسخهٔ پشتیبان امن نگه دار. کلید عمومی در خود برنامه قرار می‌گیرد.
-
-برای هر نسخه، شماره را در `Cargo.toml` و `Cargo.lock` به‌روز کن و روی همان کامیت
-تگ متناظر را بفرست. برای اولین انتشار، نسخهٔ موجود `0.1.1` است.
-
-```sh
-git tag v0.1.1
-git push origin v0.1.1
-```
-
-پس از موفقیت تست و بیلد هر دو پلتفرم، GitHub Actions فایل‌های اجرایی،
-`update.json` و امضای آن را در یک Release منتشر می‌کند.
-
-## نکته‌ها
-
-- بار اول در ویندوز فایروال اجازه شبکه محلی را می‌پرسد؛ باید Allow بدهی.
-- میان‌بر سراسری Quick paste و پیست خودکار (`Ctrl+V` شبیه‌سازی‌شده) در ویندوز و
-  X11 کار می‌کند. در Wayland گرفتن کلید سراسری توسط برنامه‌های X11 محدود است؛ اگر کار
-  نکرد از دکمه **Quick paste** یا منوی tray استفاده کن.
-- لینوکس برای کلیپ‌بورد به یکی از این‌ها نیاز دارد: `wl-clipboard` (Wayland) یا
-  `xclip` / `xsel` (X11). پنجره انتخاب فایل (**Send file**) در لینوکس با `zenity`
-  (GNOME/اکثر توزیع‌ها) یا `kdialog` (KDE) باز می‌شود؛ اگر هیچ‌کدام نبود پیام
-  می‌دهد و می‌توانی از `copypaste sendfile` استفاده کنی. روی ویندوز چیزی لازم نیست.
-- tray در لینوکس از StatusNotifierItem استفاده می‌کند: KDE و XFCE پیش‌فرض دارند؛
-  GNOME به افزونه AppIndicator نیاز دارد. اگر tray در دسترس نباشد برنامه با پنجره
-  کار می‌کند و در پنجره پیام می‌دهد؛ در این حالت بستن پنجره برنامه را کامل می‌بندد
-  (تا در پس‌زمینه بدون راه برگشت گم نشود).
-- حداکثر حجم هر کلیپ‌بورد ۱ مگابایت (فقط متن) و هر فایل ۳۲ مگابایت. فایل‌ها فقط
-  با دکمه **Send file** در خود برنامه یا `copypaste sendfile` فرستاده می‌شوند؛
-  Ctrl+C/Ctrl+V فایل در File Explorer/Nautilus پشتیبانی نمی‌شود.
-- داده رمزنگاری نمی‌شود؛ برای شبکه‌های غیرمطمئن کلید مشترک بگذار.
-- از هر کامپیوتر فقط یک نسخه می‌تواند اجرا شود (پورت‌های ثابت daemon). اگر
-  `copypaste serve` بدون پنجره در حال اجرا باشد، باز کردن نسخه پنجره‌دار پیام
-  می‌دهد که اول آن را ببندی.
+This repository does not yet include a license.
