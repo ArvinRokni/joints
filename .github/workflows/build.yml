@@ -1,0 +1,113 @@
+name: Build and release
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential ca-certificates curl git pkg-config
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - run: cp target/release/copypaste copypaste-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copypaste-linux-x86_64
+          path: copypaste-linux-x86_64
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - run: Copy-Item target/release/copypaste.exe copypaste-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copypaste-windows-x86_64
+          path: copypaste-windows-x86_64.exe
+          if-no-files-found: error
+
+  release:
+    if: github.repository == 'ArvinRokni/Joint' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: copypaste-*
+          path: release
+          merge-multiple: true
+      - name: Sign release manifest
+        env:
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import re
+          import tomllib
+
+          version = tomllib.loads(pathlib.Path("Cargo.toml").read_text())["package"]["version"]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+              raise SystemExit("Releases require a stable Cargo package version")
+          if os.environ["GITHUB_REF_NAME"] != f"v{version}":
+              raise SystemExit("Git tag must match the Cargo package version")
+
+          assets = {
+              "linux_x86_64": "copypaste-linux-x86_64",
+              "windows_x86_64": "copypaste-windows-x86_64.exe",
+          }
+          manifest = {"version": version}
+          for platform, name in assets.items():
+              data = (pathlib.Path("release") / name).read_bytes()
+              if not 0 < len(data) <= 64 * 1024 * 1024:
+                  raise SystemExit(f"Invalid update size for {name}")
+              manifest[platform] = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          pathlib.Path("release/update.json").write_text(json.dumps(manifest) + "\n")
+          PY
+
+          test -n "$SIGNING_KEY" || { echo 'Set the UPDATE_SIGNING_KEY repository secret'; exit 1; }
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key_file"
+          openssl pkey -in "$key_file" -pubout -outform DER | tail -c 32 | xxd -p -c 32 > "$key_file.pub"
+          trap 'rm -f "$key_file" "$key_file.pub"' EXIT
+          diff -q src/update-public-key.hex "$key_file.pub"
+          openssl pkeyutl -sign -inkey "$key_file" -rawin -in release/update.json -out release/update.json.sig
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" = false ]; then
+              echo "Release $tag is already published"
+              exit 0
+            fi
+          else
+            gh release create "$tag" --verify-tag --draft --generate-notes --title "$tag"
+          fi
+          gh release upload "$tag" release/* --clobber
+          gh release edit "$tag" --draft=false --latest=true

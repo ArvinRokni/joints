@@ -1,0 +1,37 @@
+[package]
+name = "copypaste"
+version = "0.1.1"
+edition = "2021"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+getrandom = "0.4"
+hex = "0.4"
+if-addrs = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tiny_http = "0.12"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+arboard = { version = "3", default-features = false }
+muda = "0.22"
+rfd = "0.18"
+tray-icon = "0.29"
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
+x11rb = { version = "0.13", features = ["xkb", "xtest"] }
+
+[profile.release]
+lto = true
+strip = true
