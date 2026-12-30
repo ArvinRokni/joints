@@ -116,14 +116,18 @@ fn check() -> Result<Option<Staged>> {
     let Some(platform) = platform() else {
         return Ok(None);
     };
+    // Use the same crypto library for TLS and release signature verification.
+    #[allow(
+        deprecated,
+        reason = "the bundled ring TLS provider has no post-quantum suites"
+    )]
+    let provider = rustls::crypto::ring::default_provider();
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .https_only(true)
         .timeout_global(Some(Duration::from_secs(90)))
         .tls_config(
             ureq::tls::TlsConfig::builder()
-                .unversioned_rustls_crypto_provider(Arc::new(
-                    rustls::crypto::ring::default_provider(),
-                ))
+                .unversioned_rustls_crypto_provider(Arc::new(provider))
                 .build(),
         )
         .build()
@@ -219,7 +223,7 @@ pub fn schedule(update: Staged, in_tray: bool) -> Result<()> {
     let mut child = command.spawn()?;
     // The helper waits for EOF. Keep this end open until the GUI process exits.
     std::mem::forget(child.stdin.take().expect("piped installer stdin"));
-    update.dir.keep();
+    let _ = update.dir.keep();
     Ok(())
 }
 
