@@ -64,21 +64,24 @@ pub struct Staged {
     platform: Platform,
 }
 
-pub fn watch(ctx: eframe::egui::Context, mut delay: Duration) -> Receiver<Staged> {
+pub fn watch(ctx: eframe::egui::Context, initial_delay: Duration) -> Receiver<Staged> {
     let (send, receive) = mpsc::channel();
     if platform().is_some() {
-        std::thread::spawn(move || loop {
-            std::thread::sleep(delay);
-            match check() {
-                Ok(Some(update)) => {
-                    let _ = send.send(update);
-                    ctx.request_repaint();
-                    break;
+        std::thread::spawn(move || {
+            std::thread::sleep(initial_delay);
+            loop {
+                let checked_at = Instant::now();
+                match check() {
+                    Ok(Some(update)) => {
+                        let _ = send.send(update);
+                        ctx.request_repaint();
+                        break;
+                    }
+                    Ok(None) => {}
+                    Err(error) => crate::log_line(&format!("Update check failed: {error}")),
                 }
-                Ok(None) => {}
-                Err(error) => crate::log_line(&format!("Update check failed: {error}")),
+                std::thread::sleep(CHECK_INTERVAL.saturating_sub(checked_at.elapsed()));
             }
-            delay = CHECK_INTERVAL;
         });
     }
     receive
@@ -245,12 +248,12 @@ pub fn run_helper(args: impl Iterator<Item = OsString>) -> Result<()> {
     let candidate = dir.join(platform.asset);
     let backup = dir.join("previous");
     let ready = dir.join("ready");
-    let install = fs::copy(&target, &backup).and_then(|_| fs::rename(&candidate, &target));
+    let install = fs::copy(&target, &backup).and_then(|_| replace(&candidate, &target));
     match install {
         Ok(()) => {
             if let Err(error) = launch_checked(&target, &launch_args, &helper, &ready) {
                 crate::log_line(&format!("Update {version:?} rolled back: {error}"));
-                fs::rename(&backup, &target)?;
+                replace(&backup, &target)?;
                 if let Some(path) = failed_version() {
                     let _ = fs::write(path, version.to_string_lossy().as_bytes());
                 }
@@ -270,6 +273,22 @@ pub fn run_helper(args: impl Iterator<Item = OsString>) -> Result<()> {
     let _ = fs::remove_file(&helper);
     let _ = fs::remove_dir(dir);
     Ok(())
+}
+
+fn replace(source: &Path, target: &Path) -> io::Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        match fs::rename(source, target) {
+            Err(error)
+                if cfg!(windows)
+                    && matches!(error.raw_os_error(), Some(5 | 32 | 33))
+                    && Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            result => return result,
+        }
+    }
 }
 
 #[cfg(test)]
