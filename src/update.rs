@@ -15,12 +15,13 @@ use tempfile::TempDir;
 
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(15 * 60);
 const START_TIMEOUT: Duration = Duration::from_secs(30);
-const REPO: &str = "https://github.com/ArvinRokni/Joint/releases";
+const REPO: &str = "https://github.com/ArvinRokni/nakh/releases";
 const PUBLIC_KEY: &str = include_str!("update-public-key.hex");
 const MAX_BINARY: usize = 64 * 1024 * 1024;
+// The updater from 0.1.1 uses these variables to confirm startup and clean up.
 const READY: &str = "COPYPASTE_UPDATE_READY";
 const CLEANUP: &str = "COPYPASTE_UPDATE_CLEANUP";
-const STAGING_PREFIX: &str = ".copypaste-update-";
+const STAGING_PREFIX: &str = ".nakh-update-";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -46,11 +47,11 @@ struct Platform {
 fn platform() -> Option<Platform> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") => Some(Platform {
-            asset: "copypaste-linux-x86_64",
+            asset: "nakh-linux-x86_64",
             helper: "installer",
         }),
         ("windows", "x86_64") => Some(Platform {
-            asset: "copypaste-windows-x86_64.exe",
+            asset: "nakh-windows-x86_64.exe",
             helper: "installer.exe",
         }),
         _ => None,
@@ -90,7 +91,7 @@ pub fn watch(ctx: eframe::egui::Context, initial_delay: Duration) -> Receiver<St
 fn download(agent: &ureq::Agent, url: &str, limit: usize) -> Result<Option<Vec<u8>>> {
     let mut response = match agent
         .get(url)
-        .header("User-Agent", "copypaste-updater")
+        .header("User-Agent", "nakh-updater")
         .call()
     {
         Ok(response) => response,
@@ -348,7 +349,7 @@ fn launch(
 ) -> io::Result<Child> {
     let mut cmd = Command::new(target);
     cmd.args(args)
-        .env("COPYPASTE_FOREGROUND", "1")
+        .env("NAKH_FOREGROUND", "1")
         .env(CLEANUP, helper)
         .env_remove(READY)
         .stdin(Stdio::null());

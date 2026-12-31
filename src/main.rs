@@ -20,7 +20,7 @@ mod tray_win;
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
@@ -189,7 +189,7 @@ impl Ctx {
                 }
             }
             _ => Err(format!(
-                "multiple peers are named '{query}' — use an id from `copypaste peers`"
+                "multiple peers are named '{query}' — use an id from `nakh peers`"
             )),
         }
     }
@@ -259,19 +259,19 @@ fn main() {
             Some("peers") => cmd_peers(),
             Some("copy") => match rest.get(1) {
                 Some(p) => cmd_copy(p),
-                None => Err("usage: copypaste copy <peer>".into()),
+                None => Err("usage: nakh copy <peer>".into()),
             },
             Some("paste") => cmd_paste(rest.get(1).map(|s| s.as_str())),
             Some("requests") => cmd_requests(),
             Some("allow" | "deny") => match rest.get(1).and_then(|id| id.parse().ok()) {
                 Some(id) => cmd_decide(id, rest[0] == "allow"),
-                None => Err(format!("usage: copypaste {} <request-id>", rest[0])),
+                None => Err(format!("usage: nakh {} <request-id>", rest[0])),
             },
             Some("sendfile") => match (rest.get(1), rest.get(2)) {
                 (Some(p), Some(f)) => cmd_sendfile(p, f),
-                _ => Err("usage: copypaste sendfile <peer> <file>".into()),
+                _ => Err("usage: nakh sendfile <peer> <file>".into()),
             },
-            Some(other) => Err(format!("unknown command '{other}' — run `copypaste --help`")),
+            Some(other) => Err(format!("unknown command '{other}' — run `nakh --help`")),
         }
     };
     if let Err(e) = res {
@@ -285,7 +285,7 @@ fn main() {
 }
 
 /// Linux GUI launch from a terminal: fork a detached child and give the shell
-/// its prompt back right away. Set COPYPASTE_FOREGROUND=1 to stay attached.
+/// its prompt back right away. Set NAKH_FOREGROUND=1 to stay attached.
 fn gui_launch(name: Option<String>, at_login: bool) -> Result<(), String> {
     let running = if at_login {
         matches!(local_req("GET", "/peers", b""), Ok((200, _)))
@@ -296,7 +296,10 @@ fn gui_launch(name: Option<String>, at_login: bool) -> Result<(), String> {
         return Ok(());
     }
     #[cfg(unix)]
-    if std::env::var_os("COPYPASTE_FOREGROUND").is_none() && tty_attached() {
+    if std::env::var_os("NAKH_FOREGROUND").is_none()
+        && std::env::var_os("COPYPASTE_FOREGROUND").is_none()
+        && tty_attached()
+    {
         if let Some(code) = detach_from_terminal() {
             std::process::exit(code);
         }
@@ -387,7 +390,7 @@ fn detach_from_terminal() -> Option<i32> {
         let log = config_dir()
             .map(|d| d.join("error.log").display().to_string())
             .unwrap_or_else(|| "error.log".into());
-        eprintln!("copypaste did not start — details in {log}");
+        eprintln!("nakh did not start — details in {log}");
     } else {
         eprintln!("error: {}", String::from_utf8_lossy(&data));
     }
@@ -408,7 +411,7 @@ pub fn signal_ready() {
     }
 }
 
-/// Appends one line to `<config>/copypaste/error.log` (no-op if the dir is unavailable).
+/// Appends one line to `<config>/nakh/error.log` (no-op if the dir is unavailable).
 pub fn log_line(msg: &str) {
     if let Some(dir) = config_dir() {
         let _ = std::fs::create_dir_all(&dir);
@@ -451,7 +454,7 @@ pub fn report_fatal(msg: &str) {
         let wide = |s: &str| -> Vec<u16> {
             s.encode_utf16().chain(std::iter::once(0)).collect()
         };
-        let title = wide("copypaste");
+        let title = wide("nakh");
         let body = wide(msg);
         unsafe {
             MessageBoxW(
@@ -466,29 +469,36 @@ pub fn report_fatal(msg: &str) {
 
 fn print_help() {
     println!(
-        "copypaste — share clipboard across machines on the same LAN
+        "nakh — share clipboard across machines on the same LAN
 
 USAGE:
-  copypaste [--name <you>]          open the window + tray app (remembers your name)
-  copypaste serve [--name <you>]    headless daemon, no window (for servers)
-  copypaste peers                   list peers found on the LAN
-  copypaste copy <peer>             send your clipboard to <peer>
-  copypaste paste [<peer>]          put the clipboard received from someone on your
+  nakh [--name <you>]          open the window + tray app (remembers your name)
+  nakh serve [--name <you>]    headless daemon, no window (for servers)
+  nakh peers                   list peers found on the LAN
+  nakh copy <peer>             send your clipboard to <peer>
+  nakh paste [<peer>]          put the clipboard received from someone on your
                                     clipboard, or request <peer>'s clipboard
-  copypaste sendfile <peer> <file>  request to send a file to their Downloads/copypaste
-  copypaste requests               list pending clipboard and file requests
-  copypaste allow <request-id>      approve one request
-  copypaste deny <request-id>       decline one request
-  copypaste --help
+  nakh sendfile <peer> <file>  request to send a file to their Downloads/nakh
+  nakh requests               list pending clipboard and file requests
+  nakh allow <request-id>      approve one request
+  nakh deny <request-id>       decline one request
+  nakh --help
 
-<peer> is a name from `copypaste peers` (or its id when two people share a name).
-COPYPASTE_KEY, if set, must be the same on every machine."
+<peer> is a name from `nakh peers` (or its id when two people share a name).
+NAKH_KEY, if set, must be the same on every machine."
     );
+}
+
+pub fn team_key_from_env() -> Option<String> {
+    std::env::var("NAKH_KEY")
+        .or_else(|_| std::env::var("COPYPASTE_KEY"))
+        .ok()
+        .filter(|key| !key.is_empty())
 }
 
 pub fn start_daemon(raw_name: &str) -> Result<Arc<Ctx>, String> {
     let name = clean_name(raw_name)?;
-    let key = match std::env::var("COPYPASTE_KEY").ok().filter(|k| !k.is_empty()) {
+    let key = match team_key_from_env() {
         Some(k) => clean_key(&k)?,
         None => load_key(),
     };
@@ -530,7 +540,7 @@ fn serve_main(name_flag: Option<String>) -> Result<(), String> {
         eprintln!("warning: no team key is set — anyone on this LAN can send clipboard text or request approval");
     }
     println!(
-        "copypaste: {} — listening on udp/{} and http/{} (Ctrl+C to stop)",
+        "nakh: {} — listening on udp/{} and http/{} (Ctrl+C to stop)",
         ctx.name(),
         discovery::UDP_PORT,
         HTTP_PORT
@@ -548,7 +558,16 @@ fn config_dir() -> Option<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
     }?;
-    Some(base.join("copypaste"))
+    Some(config_path(&base))
+}
+
+fn config_path(base: &Path) -> PathBuf {
+    let current = base.join("nakh");
+    let previous = base.join("copypaste");
+    if !current.exists() && previous.is_dir() {
+        return previous;
+    }
+    current
 }
 
 pub fn load_name() -> Option<String> {
@@ -609,10 +628,10 @@ pub fn downloads_dir() -> Option<PathBuf> {
     } else {
         std::env::var_os("HOME").map(PathBuf::from)
     }?;
-    Some(base.join("Downloads").join("copypaste"))
+    Some(base.join("Downloads").join("nakh"))
 }
 
-/// Saves a received file into ~/Downloads/copypaste without overwriting
+/// Saves a received file into ~/Downloads/nakh without overwriting
 /// existing files (adds " (1)", " (2)", ...).
 fn save_download(name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
     let dir = downloads_dir().ok_or("cannot find your Downloads folder")?;
@@ -714,7 +733,7 @@ fn random_id() -> String {
 fn cmd_peers() -> Result<(), String> {
     let peers = peers_list()?;
     if peers.is_empty() {
-        println!("no peers found yet — make sure other machines are running copypaste on the same network");
+        println!("no peers found yet — make sure other machines are running nakh on the same network");
         return Ok(());
     }
     println!("{:<20} {:<18} {}", "NAME", "ID", "ADDRESS");
@@ -833,7 +852,7 @@ pub fn send_file_to(peer: &str, path: &std::path::Path) -> Result<String, String
         &bytes,
     )
     .map_err(|e| {
-        format!("cannot reach the local copypaste daemon — run `copypaste` in another terminal first ({e})")
+        format!("cannot reach the local nakh daemon — run `nakh` in another terminal first ({e})")
     })?;
     let msg = checked(Ok(res))?;
     Ok(String::from_utf8_lossy(&msg).trim().to_string())
@@ -871,7 +890,7 @@ fn local_req(method: &str, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), St
         body,
     )
     .map_err(|e| {
-        format!("cannot reach the local copypaste daemon — run `copypaste` in another terminal first ({e})")
+        format!("cannot reach the local nakh daemon — run `nakh` in another terminal first ({e})")
     })
 }
 
@@ -968,7 +987,19 @@ fn http_req_limited(
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_key, pct_decode, pct_encode, save_new_file};
+    use super::{clean_key, config_path, pct_decode, pct_encode, save_new_file};
+
+    #[test]
+    fn existing_settings_stay_in_use_after_rename() {
+        let base = tempfile::tempdir().unwrap();
+        let current = base.path().join("nakh");
+        let previous = base.path().join("copypaste");
+        assert_eq!(config_path(base.path()), current);
+        std::fs::create_dir(&previous).unwrap();
+        assert_eq!(config_path(base.path()), previous);
+        std::fs::create_dir(&current).unwrap();
+        assert_eq!(config_path(base.path()), current);
+    }
 
     #[test]
     fn team_key_validation() {
@@ -985,7 +1016,7 @@ mod tests {
         assert_eq!(pct_decode(&enc), "گزارش final (1).txt");
         assert_eq!(pct_decode("bad%2"), "bad%2");
 
-        let dir = std::env::temp_dir().join(format!("copypaste-uniq-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nakh-uniq-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.txt"), b"1").unwrap();
         assert_eq!(save_new_file(&dir, "a.txt", b"2").unwrap(), dir.join("a (1).txt"));

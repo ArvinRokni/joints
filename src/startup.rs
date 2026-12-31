@@ -16,6 +16,7 @@ mod platform {
             .ok_or_else(|| {
                 io::Error::new(ErrorKind::NotFound, "user config directory unavailable")
             })?;
+        // Reuse the login entry so upgrades keep the existing startup setting.
         Ok(config.join("autostart/copypaste.desktop"))
     }
 
@@ -43,7 +44,7 @@ mod platform {
 
         let command = desktop_command(&env::current_exe()?)?;
         let contents =
-            format!("[Desktop Entry]\nType=Application\nName=copypaste\nExec={command}\n");
+            format!("[Desktop Entry]\nType=Application\nName=نخ (nakh)\nExec={command}\n");
         let temp = entry.with_extension(format!("{}.tmp", crate::random_id()));
         fs::create_dir_all(entry.parent().expect("autostart directory"))?;
         let mut file = OpenOptions::new()
@@ -95,6 +96,7 @@ mod platform {
     };
 
     const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    // Reuse the login entry so upgrades keep the existing startup setting.
     const NAME: &str = "copypaste";
 
     fn wide(text: &str) -> Vec<u16> {

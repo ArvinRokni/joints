@@ -21,7 +21,7 @@ struct Announce {
 
 pub fn start(ctx: Arc<Ctx>) -> Result<(), String> {
     let rx = UdpSocket::bind(("0.0.0.0", UDP_PORT))
-        .map_err(|e| format!("udp port {UDP_PORT}: {e} (is another copypaste running?)"))?;
+        .map_err(|e| format!("udp port {UDP_PORT}: {e} (is another nakh running?)"))?;
     let tx = UdpSocket::bind(("0.0.0.0", 0)).map_err(|e| e.to_string())?;
     tx.set_broadcast(true).map_err(|e| e.to_string())?;
 

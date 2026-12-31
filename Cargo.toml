@@ -1,6 +1,8 @@
 [package]
-name = "copypaste"
-version = "0.1.1"
+name = "nakh"
+version = "0.1.2"
+description = "Share clipboard text, files, and live screen regions over a local network"
+repository = "https://github.com/ArvinRokni/nakh"
 edition = "2021"
 
 [dependencies]

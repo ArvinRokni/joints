@@ -79,11 +79,11 @@ impl Tray {
 
 impl ksni::Tray for LinuxTray {
     fn id(&self) -> String {
-        "copypaste".into()
+        "nakh".into()
     }
 
     fn title(&self) -> String {
-        "copypaste".into()
+        "نخ (nakh)".into()
     }
 
     fn icon_name(&self) -> String {
@@ -100,7 +100,7 @@ impl ksni::Tray for LinuxTray {
         let q = Arc::clone(&self.queue);
         items.push(
             StandardItem {
-                label: "Open copypaste".into(),
+                label: "Open nakh".into(),
                 activate: Box::new(move |_: &mut Self, _| {
                     q.lock().unwrap().push(Action::Show);
                 }),

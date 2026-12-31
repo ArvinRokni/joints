@@ -39,21 +39,21 @@ const ERR: Color32 = Color32::from_rgb(248, 113, 113);
 
 pub fn run(name: Option<String>, at_login: bool) -> Result<(), String> {
     std::panic::set_hook(Box::new(|info| {
-        crate::report_fatal(&format!("copypaste crashed: {info}"));
+        crate::report_fatal(&format!("nakh crashed: {info}"));
     }));
     crate::log_line("window starting");
     let initial = name.or_else(load_name);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("copypaste")
-            .with_app_id("copypaste")
+            .with_title("نخ (nakh)")
+            .with_app_id("nakh")
             .with_icon(app_icon())
             .with_inner_size([620.0, 540.0])
             .with_min_inner_size([480.0, 420.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "copypaste",
+        "nakh",
         options,
         Box::new(move |cc| {
             setup_style(&cc.egui_ctx);
@@ -200,10 +200,7 @@ impl App {
         hotkey_events: Receiver<hotkey::Event>,
         updates: Receiver<Staged>,
     ) -> Self {
-        let env_key = std::env::var("COPYPASTE_KEY")
-            .ok()
-            .filter(|k| !k.is_empty())
-            .is_some();
+        let env_key = crate::team_key_from_env().is_some();
         let mut app = App {
             ctx: None,
             name_input: String::new(),
@@ -277,7 +274,7 @@ impl App {
             Err(e) => {
                 self.name_input = raw_name.trim().to_string();
                 self.start_error = match show_existing() {
-                    Some(false) => "copypaste is already running headless on this computer (`copypaste serve`). Stop that first.".into(),
+                    Some(false) => "nakh is already running headless on this computer (`nakh serve`). Stop that first.".into(),
                     _ => e,
                 };
             }
@@ -576,7 +573,7 @@ impl App {
             ),
             crate::consent::Kind::File { name, size } => (
                 "Incoming file",
-                format!("Save “{name}” ({size} bytes) to Downloads/copypaste."),
+                format!("Save “{name}” ({size} bytes) to Downloads/nakh."),
                 "Accept file",
             ),
         };
@@ -611,7 +608,7 @@ impl App {
             egui::Id::unique("remove team key"),
             "Remove team key?",
             None,
-            "Devices on your local network will be able to contact copypaste without a team key. Pending requests and screen sharing will end.",
+            "Devices on your local network will be able to contact nakh without a team key. Pending requests and screen sharing will end.",
             ("Cancel", "Remove key"),
         ) {
             self.confirm_key_removal = false;
@@ -656,7 +653,7 @@ impl App {
         match save_key(&None) {
             Ok(()) => {
                 self.key_msg =
-                    "Team key removed. Devices on this LAN can contact copypaste without a key."
+                    "Team key removed. Devices on this LAN can contact nakh without a key."
                         .into();
                 self.key_err = false;
             }
@@ -673,7 +670,7 @@ impl App {
             logo(ui, 36.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(RichText::new("copypaste").size(18.0).strong());
+                ui.label(RichText::new("nakh").size(18.0).strong());
                 ui.label(
                     RichText::new("clipboard across your LAN")
                         .size(11.0)
@@ -743,7 +740,7 @@ impl App {
         ui.vertical_centered(|ui| {
             logo(ui, 56.0);
             ui.add_space(6.0);
-            ui.label(RichText::new("copypaste").size(26.0).strong());
+            ui.label(RichText::new("nakh").size(26.0).strong());
             ui.label(
                 RichText::new("Share your clipboard with people on this LAN.")
                     .size(13.0)
@@ -771,7 +768,7 @@ impl App {
             ui.add_space(18.0);
             ui.label(
                 RichText::new(
-                    "After starting, copypaste lives in the tray. Closing the window only hides it.",
+                    "After starting, nakh lives in the tray. Closing the window only hides it.",
                 )
                 .size(11.5)
                 .color(MUTED),
@@ -999,7 +996,7 @@ impl App {
         let height = (58.0 + rows as f32 * 54.0 + if paused { 22.0 } else { 0.0 }).min(480.0);
         let ppp = egui_ctx.native_pixels_per_point().unwrap_or(1.0).max(0.5);
         let mut builder = egui::ViewportBuilder::default()
-            .with_title("copypaste")
+            .with_title("nakh")
             .with_inner_size([width, height])
             .with_min_inner_size([width, height])
             .with_max_inner_size([width, height])
@@ -1270,7 +1267,7 @@ impl App {
                 ui.add_space(6.0);
                 ui.label(
                     RichText::new(
-                        "COPYPASTE_KEY is set in the environment; it takes over on the next launch.",
+                        "A team key is set in the environment and takes precedence on the next launch.",
                     )
                     .size(11.5)
                     .color(WARN),
@@ -1498,7 +1495,7 @@ fn pick_file() -> Result<Option<std::path::PathBuf>, String> {
                 Err(_) => continue,       // not installed
             }
         }
-        Err("no file picker found — install zenity or kdialog, or run `copypaste sendfile <peer> <file>`".into())
+        Err("no file picker found — install zenity or kdialog, or run `nakh sendfile <peer> <file>`".into())
     }
     #[cfg(windows)]
     {
@@ -1512,7 +1509,7 @@ fn notify(msg: &str) {
     let msg = msg.to_string();
     std::thread::spawn(move || {
         let _ = std::process::Command::new("notify-send")
-            .arg("copypaste")
+            .arg("nakh")
             .arg(msg)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -1771,7 +1768,7 @@ fn empty_state(ui: &mut egui::Ui) {
                 ui.add_space(2.0);
                 ui.label(
                     RichText::new(
-                        "Open copypaste on your teammates' computers on the same network.\nThey show up here automatically within a few seconds.",
+                        "Open nakh on your teammates' computers on the same network.\nThey show up here automatically within a few seconds.",
                     )
                     .size(12.0)
                     .color(MUTED),

@@ -11,11 +11,11 @@ place() {
   mv -f "$2.tmp" "$2"
 }
 
-cargo build --release
-place target/release/copypaste dist/linux-x86_64/copypaste
+cargo build --locked --release
+place target/release/nakh dist/linux-x86_64/nakh
 
 if [ -n "${MINGW_CC:-}" ]; then
   CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$MINGW_CC" \
-    cargo build --release --target x86_64-pc-windows-gnu
-  place target/x86_64-pc-windows-gnu/release/copypaste.exe dist/windows-x86_64/copypaste.exe
+    cargo build --locked --release --target x86_64-pc-windows-gnu
+  place target/x86_64-pc-windows-gnu/release/nakh.exe dist/windows-x86_64/nakh.exe
 fi

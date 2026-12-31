@@ -67,7 +67,7 @@ impl Ctx {
 /// requests on a background thread.
 pub fn start(ctx: Arc<Ctx>) -> Result<(), String> {
     let server = Server::http(("0.0.0.0", HTTP_PORT))
-        .map_err(|e| format!("http port {HTTP_PORT}: {e} (is another copypaste running?)"))?;
+        .map_err(|e| format!("http port {HTTP_PORT}: {e} (is another nakh running?)"))?;
     // One thread per request: a slow file forward must not block the local
     // /peers and inbox polls of the window.
     std::thread::spawn(move || {
@@ -92,10 +92,10 @@ fn handle(mut req: Request, ctx: &Arc<Ctx>) {
             | "/screen-offer" | "/screen-request" | "/screen-frame" | "/screen-stop"
     ) {
         let Ok(guard) = ctx.transfer_gate.try_read() else {
-            return reply(req, 503, "copypaste is installing an update");
+            return reply(req, 503, "nakh is installing an update");
         };
         if ctx.updating.load(Ordering::Relaxed) {
-            return reply(req, 503, "copypaste is installing an update");
+            return reply(req, 503, "nakh is installing an update");
         }
         Some(guard)
     } else {
@@ -153,7 +153,7 @@ fn handle(mut req: Request, ctx: &Arc<Ctx>) {
         let expected_host = req.remote_addr().map(|addr| addr.ip());
         let host_ip = host.rsplit_once(':').and_then(|(ip, _)| ip.parse().ok());
         if header(&req, "x-copypaste-local") != "1" || host_ip != expected_host {
-            return reply(req, 403, "this action requires the local copypaste CLI");
+            return reply(req, 403, "this action requires the local nakh CLI");
         }
         #[derive(Deserialize)]
         struct Decision {
@@ -181,7 +181,7 @@ fn handle(mut req: Request, ctx: &Arc<Ctx>) {
     }
     if local && is_post && url == "/focus" {
         if !ctx.gui_attached.load(Ordering::Relaxed) {
-            return reply(req, 409, "copypaste is running without a window (serve)");
+            return reply(req, 409, "nakh is running without a window (serve)");
         }
         ctx.focus.store(true, Ordering::Relaxed);
         return reply(req, 200, "ok");
@@ -219,13 +219,13 @@ fn handle(mut req: Request, ctx: &Arc<Ctx>) {
         if paused(ctx) {
             return reply(req, 503, PAUSED_PEER);
         }
-        return reply(req, 403, "clipboard access requires approval; update copypaste on both computers");
+        return reply(req, 403, "clipboard access requires approval; update nakh on both computers");
     }
     reply(req, 404, "not found");
 }
 
-const PAUSED_PEER: &str = "copypaste is turned off on this computer";
-const PAUSED_LOCAL: &str = "copypaste is turned off — turn it on first";
+const PAUSED_PEER: &str = "nakh is turned off on this computer";
+const PAUSED_LOCAL: &str = "nakh is turned off — turn it on first";
 
 fn paused(ctx: &Ctx) -> bool {
     ctx.paused.load(Ordering::Relaxed)
@@ -272,7 +272,7 @@ fn push(req: Request, ctx: &Arc<Ctx>, body: &[u8], confirm: bool) {
             req,
             502,
             format!(
-                "{} needs a version of copypaste that supports clipboard confirmation.",
+                "{} needs a version of nakh that supports clipboard confirmation.",
                 peer.name
             ),
         ),
@@ -317,7 +317,7 @@ fn pull(req: Request, ctx: &Arc<Ctx>, body: &[u8]) {
     match forward(ctx, &peer.host, "POST", "/clip-request", b"", None, &headers) {
         Ok((200, text)) if !paused(ctx) => reply(req, 200, text),
         Ok((200, _)) => reply(req, 409, PAUSED_LOCAL),
-        Ok((404, _)) => reply(req, 502, format!("{} needs a copypaste update to approve clipboard requests", peer.name)),
+        Ok((404, _)) => reply(req, 502, format!("{} needs a nakh update to approve clipboard requests", peer.name)),
         Ok((code @ (403 | 408), resp)) => reply(req, code, resp),
         Ok((code, resp)) => reply(
             req,
@@ -375,7 +375,7 @@ fn clipboard_offer(req: Request, ctx: &Ctx, body: &[u8]) {
             return reply(
                 req,
                 409,
-                "open copypaste on the receiving computer to accept clipboard requests",
+                "open nakh on the receiving computer to accept clipboard requests",
             );
         }
         if pending.is_some() {
@@ -457,7 +457,7 @@ fn sendfile(req: Request, ctx: &Arc<Ctx>, body: &[u8]) {
     ];
     let token = match forward(ctx, &peer.host, "POST", "/file-offer", b"", None, &offer) {
         Ok((200, token)) if valid_token(&token) => String::from_utf8(token).unwrap(),
-        Ok((404, _)) => return reply(req, 502, format!("{} needs a copypaste update to approve file requests", peer.name)),
+        Ok((404, _)) => return reply(req, 502, format!("{} needs a nakh update to approve file requests", peer.name)),
         Ok((code @ (403 | 408), resp)) => return reply(req, code, resp),
         Ok((code, resp)) => return reply(req, 502, format!(
             "{} could not approve the file: {} (HTTP {code})", peer.name, String::from_utf8_lossy(&resp).trim()
@@ -525,7 +525,7 @@ fn approval_request(req: Request, ctx: &Ctx, is_file: bool) {
     if ctx.gui_attached.load(Ordering::Relaxed) {
         ctx.focus.store(true, Ordering::Relaxed);
     } else {
-        crate::outln!("Request {}: {} Run copypaste allow {} or copypaste deny {}.",
+        crate::outln!("Request {}: {} Run nakh allow {} or nakh deny {}.",
             notice.id, notice.description(), notice.id, notice.id);
     }
     match decision.recv_timeout(consent::WAIT) {
@@ -557,7 +557,7 @@ pub(crate) fn valid_token(bytes: &[u8]) -> bool {
     bytes.len() == 32 && bytes.iter().all(u8::is_ascii_hexdigit)
 }
 
-/// Peer-facing: save an approved upload into Downloads/copypaste.
+/// Peer-facing: save an approved upload into Downloads/nakh.
 fn file_post(mut req: Request, ctx: &Arc<Ctx>) {
     if !authorized(&req, ctx) {
         return reply(req, 401, "unauthorized: team key does not match");
@@ -674,7 +674,7 @@ mod tests {
 
     fn test_ctx(name: &str, clip: &str, key: Option<&str>) -> Arc<Ctx> {
         let clip = clip.to_string();
-        let dir = std::env::temp_dir().join(format!("copypaste-test-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nakh-test-{name}-{}", std::process::id()));
         Arc::new(Ctx {
             name: Mutex::new(name.to_string()),
             id: format!("{name}-id"),

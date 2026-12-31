@@ -374,33 +374,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "copypaste"
-version = "0.1.1"
-dependencies = [
- "arboard",
- "eframe",
- "getrandom 0.4.4",
- "hex",
- "if-addrs",
- "image",
- "ksni",
- "libc",
- "muda",
- "rfd",
- "ring",
- "rustls",
- "semver",
- "serde",
- "serde_json",
- "tempfile",
- "tiny_http",
- "tray-icon",
- "ureq",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
 name = "core-foundation"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1752,6 +1725,33 @@ dependencies = [
  "indexmap",
  "rustc-hash 1.1.0",
  "thiserror 2.0.27",
+]
+
+[[package]]
+name = "nakh"
+version = "0.1.2"
+dependencies = [
+ "arboard",
+ "eframe",
+ "getrandom 0.4.4",
+ "hex",
+ "if-addrs",
+ "image",
+ "ksni",
+ "libc",
+ "muda",
+ "rfd",
+ "ring",
+ "rustls",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tiny_http",
+ "tray-icon",
+ "ureq",
+ "windows-sys 0.61.2",
+ "x11rb",
 ]
 
 [[package]]

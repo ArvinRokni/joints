@@ -24,8 +24,8 @@ fn peer_sig(peers: &[PeerView]) -> String {
 impl Tray {
     pub fn new(_queue: Arc<Mutex<Vec<Action>>>) -> Result<Self, String> {
         let icon = TrayIconBuilder::new()
-            .with_id("copypaste")
-            .with_tooltip("copypaste")
+            .with_id("nakh")
+            .with_tooltip("نخ (nakh)")
             .with_icon(icon_image()?)
             .with_menu(Box::new(build_menu(&[], false, false)))
             .with_menu_on_left_click(false)
@@ -108,7 +108,7 @@ impl Tray {
 
 fn build_menu(peers: &[PeerView], paused: bool, screen_active: bool) -> Menu {
     let menu = Menu::new();
-    let _ = menu.append(&MenuItem::with_id("show", "Open copypaste", true, None));
+    let _ = menu.append(&MenuItem::with_id("show", "Open nakh", true, None));
     let _ = menu.append(&MenuItem::with_id(
         "pause",
         if paused { "Turn on" } else { "Turn off" },
