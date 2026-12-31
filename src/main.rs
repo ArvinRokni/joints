@@ -756,7 +756,7 @@ fn cmd_paste(peer: Option<&str>) -> Result<(), String> {
             (v.text, format!("clipboard from {}", v.from))
         }
     };
-    clip::write(&text)?;
+    clip::write_for_exit(&text)?;
     println!("pasted {source} ({} chars)", text.chars().count());
     Ok(())
 }

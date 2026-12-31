@@ -16,7 +16,7 @@ nakh shares clipboard text, files, and a live region of your screen between Wind
 
 3. Open nakh on both computers, connect them to the same LAN, and enter a display name on each. After a few seconds, the other computer should appear under **People on this LAN**.
 
-On Linux, clipboard access requires `wl-clipboard` on Wayland or `xclip` or `xsel` on X11. The desktop file picker uses `zenity` or `kdialog`. The tray uses StatusNotifierItem, which GNOME typically exposes through an AppIndicator extension. When the tray is available, closing the window hides nakh and **Quit** exits it. Without a tray, closing the window exits the app.
+On Linux, nakh can access the clipboard directly on X11 and on Wayland compositors that support clipboard data control. `wl-clipboard` on Wayland or `xclip` or `xsel` on X11 also keeps copied text available after nakh exits and is required for the `nakh paste` CLI command. The desktop file picker uses `zenity` or `kdialog`. The tray uses StatusNotifierItem, which GNOME typically exposes through an AppIndicator extension. When the tray is available, closing the window hides nakh and **Quit** exits it. Without a tray, closing the window exits the app.
 
 ## Share with another device
 

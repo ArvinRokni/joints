@@ -1,6 +1,5 @@
-// Local clipboard access. Windows uses arboard; Linux shells out to the
-// standard Wayland/X11 clipboard tools (wl-copy forks so the selection
-// survives this process exiting, which arboard's X11 backend does not).
+// Linux clipboard tools can keep owning the selection after nakh exits.
+// For a running app, arboard also works when those tools are missing.
 
 #[cfg(not(windows))]
 fn spawn_err(prog: &str, e: std::io::Error) -> String {
@@ -52,8 +51,8 @@ fn tool(prog: &str, args: &[&str], input: Option<&str>) -> Result<String, String
                 .write_all(text.as_bytes())
                 .map_err(|e| format!("{prog}: {e}"))?;
         }
-        let status = wait_timeout(&mut child, Duration::from_secs(5))
-            .map_err(|e| format!("{prog}: {e}"))?;
+        let status =
+            wait_timeout(&mut child, Duration::from_secs(5)).map_err(|e| format!("{prog}: {e}"))?;
         if !status.success() {
             return Err(format!("{prog}: exit {status}"));
         }
@@ -98,7 +97,7 @@ fn tool(prog: &str, args: &[&str], input: Option<&str>) -> Result<String, String
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-#[cfg(any(not(windows), test))]
+#[cfg(not(windows))]
 fn linux_read_cmds() -> Vec<(&'static str, Vec<&'static str>)> {
     let mut cmds = Vec::new();
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
@@ -109,7 +108,7 @@ fn linux_read_cmds() -> Vec<(&'static str, Vec<&'static str>)> {
     cmds
 }
 
-#[cfg(any(not(windows), test))]
+#[cfg(not(windows))]
 fn linux_write_cmds() -> Vec<(&'static str, Vec<&'static str>)> {
     let mut cmds = Vec::new();
     if std::env::var_os("WAYLAND_DISPLAY").is_some() {
@@ -123,18 +122,12 @@ fn linux_write_cmds() -> Vec<(&'static str, Vec<&'static str>)> {
 pub fn read() -> Result<String, String> {
     #[cfg(windows)]
     {
-        let mut cb = arboard::Clipboard::new().map_err(|e| format!("clipboard: {e}"))?;
-        match cb.get_text() {
-            Ok(t) => Ok(t),
-            Err(arboard::Error::ContentNotAvailable) => Ok(String::new()),
-            Err(e) => Err(format!("clipboard: {e}")),
-        }
+        read_native().map_err(|e| format!("clipboard: {e}"))
     }
     #[cfg(not(windows))]
     {
         let mut last = String::from("no clipboard tool worked");
         for (prog, args) in linux_read_cmds() {
-            let args: Vec<&str> = args;
             match tool(prog, &args, None) {
                 Ok(out) => return Ok(out),
                 Err(e) if e.contains("timed out") => {
@@ -143,31 +136,79 @@ pub fn read() -> Result<String, String> {
                 Err(e) => last = e,
             }
         }
+        #[cfg(target_os = "linux")]
+        return read_native().map_err(|e| format!("clipboard read failed: {e} ({last})"));
+
+        #[cfg(not(target_os = "linux"))]
         Err(format!(
             "clipboard read failed: {last} (need wl-clipboard, xclip or xsel and a desktop session)"
         ))
     }
 }
 
+#[cfg(any(windows, target_os = "linux"))]
+fn read_native() -> Result<String, arboard::Error> {
+    match arboard::Clipboard::new()?.get_text() {
+        Err(arboard::Error::ContentNotAvailable) => Ok(String::new()),
+        result => result,
+    }
+}
+
 pub fn write(text: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::sync::Mutex;
+
+        // X11 needs a live Clipboard to keep serving the copied text.
+        static OWNER: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
+        write_with_tools(text).or_else(|tools_error| {
+            let mut owner = OWNER.lock().unwrap();
+            let result = arboard::Clipboard::new().and_then(|mut clipboard| {
+                clipboard.set_text(text)?;
+                *owner = Some(clipboard);
+                Ok(())
+            });
+            result.map_err(|e| format!("clipboard write failed: {e} ({tools_error})"))
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    write_for_exit(text)
+}
+
+pub fn write_for_exit(text: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         let mut cb = arboard::Clipboard::new().map_err(|e| format!("clipboard: {e}"))?;
-        cb.set_text(text.to_string())
-            .map_err(|e| format!("clipboard: {e}"))
+        cb.set_text(text).map_err(|e| format!("clipboard: {e}"))
     }
     #[cfg(not(windows))]
     {
-        let mut last = String::from("no clipboard tool worked");
-        for (prog, args) in linux_write_cmds() {
-            let args: Vec<&str> = args;
-            match tool(prog, &args, Some(text)) {
-                Ok(_) => return Ok(()),
-                Err(e) => last = e,
-            }
-        }
-        Err(format!(
-            "clipboard write failed: {last} (need wl-clipboard, xclip or xsel and a desktop session)"
+        write_with_tools(text).map_err(|e| format!(
+            "clipboard write failed: {e} (need wl-clipboard, xclip or xsel and a desktop session for CLI paste)"
         ))
+    }
+}
+
+#[cfg(not(windows))]
+fn write_with_tools(text: &str) -> Result<(), String> {
+    let mut last = String::from("no clipboard tool worked");
+    for (prog, args) in linux_write_cmds() {
+        match tool(prog, &args, Some(text)) {
+            Ok(_) => return Ok(()),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    #[test]
+    #[ignore = "requires a disposable desktop session with no clipboard tools on PATH"]
+    fn clipboard_round_trip_without_tools() {
+        for text in ["سلام\nclipboard\n", "updated clipboard"] {
+            super::write(text).unwrap();
+            assert_eq!(super::read().unwrap(), text);
+        }
     }
 }
