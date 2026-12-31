@@ -28,11 +28,15 @@ arboard = { version = "3", default-features = false }
 muda = "0.22"
 rfd = "0.18"
 tray-icon = "0.29"
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Storage_Xps", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_System_Registry", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.14", features = ["screencast"] }
+futures-util = { version = "0.3", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
-x11rb = { version = "0.13", features = ["xkb", "xtest"] }
+x11rb = { version = "0.13", features = ["composite", "randr", "xkb", "xtest"] }
 
 [profile.release]
 lto = true

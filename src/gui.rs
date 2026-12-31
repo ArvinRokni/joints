@@ -49,7 +49,10 @@ pub fn run(name: Option<String>, at_login: bool) -> Result<(), String> {
             .with_app_id("nakh")
             .with_icon(app_icon())
             .with_inner_size([620.0, 540.0])
-            .with_min_inner_size([480.0, 420.0]),
+            .with_min_inner_size([620.0, 540.0])
+            .with_max_inner_size([620.0, 540.0])
+            .with_resizable(false)
+            .with_maximize_button(false),
         ..Default::default()
     };
     eframe::run_native(
@@ -848,11 +851,11 @@ impl App {
                                 egui::Button::new((RichText::new("Screen").size(13.0), chevron))
                                     .min_size(Vec2::new(0.0, 34.0));
                             egui::containers::menu::MenuButton::from_button(button).ui(ui, |ui| {
-                                if ui.button("Share screen area").clicked() {
+                                if ui.button("Share screen").clicked() {
                                     screen_action = Some((p.id.clone(), true));
                                     ui.close();
                                 }
-                                if ui.button("Request screen area").clicked() {
+                                if ui.button("Request screen").clicked() {
                                     screen_action = Some((p.id.clone(), false));
                                     ui.close();
                                 }

@@ -1,7 +1,7 @@
 // One short-lived screen session per desktop. Frames are pushed by the
 // presenter and kept only as the latest image in memory at the viewer.
 use crate::daemon::{ct_eq, header, reply, valid_token};
-use crate::screen_capture::{Capture, Region};
+use crate::screen_capture::{Region, Stream};
 use crate::{clean_name, http_req_limited, pct_decode, pct_encode, Ctx, HTTP_PORT};
 use image::codecs::jpeg::{JpegDecoder, JpegEncoder};
 use image::{DynamicImage, ImageDecoder, RgbImage};
@@ -187,27 +187,27 @@ impl Session {
         });
     }
 
-    pub fn start_sharing(self: &Arc<Self>, desktop: Region, region: Region, name: String) {
+    pub fn start_sharing(self: &Arc<Self>, mut stream: Stream, crop: Option<(Region, Region)>, name: String) {
         if !self.advance(Phase::Picking, Phase::Connecting) {
             return;
         }
         let session = self.clone();
         std::thread::spawn(move || {
-            if let Err(error) = session.share(desktop, region, &name) {
+            if let Err(error) = session.share(&mut stream, crop, &name) {
                 session.stop(&error);
             }
         });
     }
 
-    fn share(&self, desktop: Region, region: Region, name: &str) -> Result<(), String> {
+    fn share(&self, stream: &mut Stream, crop: Option<(Region, Region)>, name: &str) -> Result<(), String> {
         // Let the picker disappear before grabbing the first live frame.
         std::thread::sleep(Duration::from_millis(400));
         if self.phase() != Phase::Connecting {
             return Ok(());
         }
-        let mut capture = Capture::open()?;
-        if capture.desktop()? != desktop {
-            return Err("The display size changed. Select the area again.".into());
+        capture_frame(stream, crop)?;
+        if self.phase() != Phase::Connecting {
+            return Ok(());
         }
         if !self.incoming {
             self.call("/screen-offer", name, &[])?;
@@ -226,10 +226,7 @@ impl Session {
 
         while self.phase() == Phase::Live {
             let start = Instant::now();
-            if capture.desktop()? != desktop {
-                return Err("The display size changed. Screen sharing stopped.".into());
-            }
-            let image = fit(capture.capture(region)?, FRAME_WIDTH, FRAME_HEIGHT);
+            let image = fit(capture_frame(stream, crop)?, FRAME_WIDTH, FRAME_HEIGHT);
             let mut frame = Vec::new();
             JpegEncoder::new_with_quality(&mut frame, 78)
                 .encode_image(&image)
@@ -438,6 +435,22 @@ pub fn handle(mut req: Request, ctx: &Ctx, path: &str) {
 
 fn matches_peer(session: &Session, ip: IpAddr, token: &str) -> bool {
     session.host.ip() == ip && ct_eq(session.token.as_bytes(), token.as_bytes())
+}
+
+fn capture_frame(stream: &mut Stream, crop: Option<(Region, Region)>) -> Result<RgbImage, String> {
+    let frame = stream.frame()?;
+    let Some((source, area)) = crop else {
+        return Ok(frame);
+    };
+    if frame.dimensions() != (source.width, source.height) {
+        return Err("The selected source changed size. Select the area again.".into());
+    }
+    let x = u32::try_from(area.x).map_err(|_| "The selected area is outside the source.")?;
+    let y = u32::try_from(area.y).map_err(|_| "The selected area is outside the source.")?;
+    if x.saturating_add(area.width) > frame.width() || y.saturating_add(area.height) > frame.height() {
+        return Err("The selected area is outside the source.".into());
+    }
+    Ok(image::imageops::crop_imm(&frame, x, y, area.width, area.height).to_image())
 }
 
 pub fn fit(image: RgbImage, width: u32, height: u32) -> RgbImage {

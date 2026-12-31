@@ -26,17 +26,17 @@ On Linux, clipboard access requires `wl-clipboard` on Wayland or `xclip` or `xse
 | **Request clipboard** | The other person chooses **Share clipboard** to copy their current text to your clipboard. |
 | **Send file** | The recipient sees the filename and size. After **Accept file**, nakh saves it to `Downloads/nakh` in their home directory and adds a number if the filename already exists. |
 | **Paste last received** | Put the last received text back on your clipboard. |
-| **Screen** | Choose **Share screen area** to share a live region or **Request screen area** to ask the other person to share one. |
+| **Screen** | Choose **Share screen** to share a live area, display, or window. Choose **Request screen** to ask the other person to share. |
 
 Clipboard transfers support text up to 1 MiB. File transfers support files up to 32 MiB through **Send file** or the CLI. Unanswered desktop clipboard offers and clipboard or file requests expire after 60 seconds.
 
-### Share part of your screen
+### Share a screen or window
 
-Choose **Share screen area**, drag over the preview to select a region, and click **Start sharing**. The recipient clicks **View screen**. If you request a region instead, the other person clicks **Choose area**, selects it, and starts sharing.
+Choose **Share screen**, then select **Screen area**, **Display**, or **Window**. For a screen area, drag with the mouse on the full-screen selection overlay and click **Start sharing**. For a display or window, select the source and confirm. The recipient clicks **View screen**. When responding to **Request screen**, click **Choose source** to open the same picker.
 
-The selection stays at fixed screen coordinates, so windows that move over that region appear in the stream. Minimize nakh to reveal the content behind it. The sharer can stop from the **Sharing your screen** indicator or the tray, and the viewer can click **Stop viewing**. Closing the main window or turning sharing off also ends the session. nakh does not save the stream.
+The selection stays at fixed screen coordinates, so windows that move over that region appear in the stream. Minimize nakh to reveal the content behind it. The sharer can stop from the **Sharing your screen** indicator or the tray, and the viewer can click **Stop viewing**. While watching, click **Full screen** to enlarge the stream. Press **Esc** or click **Exit full screen** to return to the window. Closing the main window or turning sharing off also ends the session. nakh does not save the stream.
 
-Screen capture is available on Windows and Linux X11. Wayland users can view a shared screen. Use current desktop builds on both computers.
+On Wayland, the system's screen-sharing dialog grants access to the selected display or window. For **Screen area**, first select a display in that dialog, then drag over its full-screen preview. Sharing requires PipeWire, a ScreenCast-capable XDG Desktop Portal backend for your desktop, and GStreamer with the PipeWire and PNG plugins. On Debian or Ubuntu, install `gstreamer1.0-tools`, `gstreamer1.0-pipewire`, `gstreamer1.0-plugins-base`, and `gstreamer1.0-plugins-good`. Window sharing depends on the desktop portal backend. On Windows and X11, minimized windows and some protected or hardware-rendered windows may be unavailable. Use current desktop builds on both computers.
 
 ### Quick paste and settings
 
